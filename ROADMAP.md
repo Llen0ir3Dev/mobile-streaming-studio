@@ -13,7 +13,7 @@
 
 - [x] Installable Android APK built by GitHub Actions (camera → RTMP/SRT).
 - [x] StreamPack integration (camera, mic, RTMP/RTMPS, SRT).
-- [ ] Stream settings UI (URL, stream key, persistence).
+- [x] Stream settings UI (URL, stream key, persistence).
 - [ ] App shell/navigation (Studio, Scenes, Settings).
 - [ ] Rust core JNI bridge.
 

@@ -14,14 +14,14 @@ import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
 class MainViewModelFactory(private val application: Application) :
     ViewModelProvider.Factory {
     private val rotationRepository = RotationRepository.getInstance(application)
-    private val fakeDataStore = StorageRepository()
+    private val storageRepository = StorageRepository(application)
 
     @Suppress("UNCHECKED_CAST")
 
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MainViewModel::class.java)) {
             val streamer = createStreamer(application)
-            return MainViewModel(fakeDataStore, rotationRepository, streamer) as T
+            return MainViewModel(storageRepository, rotationRepository, streamer) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

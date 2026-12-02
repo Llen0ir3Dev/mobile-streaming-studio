@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Stream settings entry point (in progress).
+- Persistent stream settings screen: protocol (RTMP/RTMPS/SRT), server URL,
+  RTMP stream key, SRT stream ID and passphrase, stored in `SharedPreferences`.
+- URL builder tests for RTMP/RTMPS/SRT composition.
 
 ## [0.1.0] - 2026-12-02
 

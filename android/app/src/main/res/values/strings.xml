@@ -3,4 +3,16 @@
     <string name="app_tagline">CREATE. CONNECT. GO LIVE.</string>
     <string name="denied">Denied</string>
     <string name="accept">Accept</string>
+
+    <string name="settings">Stream settings</string>
+    <string name="settings_title">Stream settings</string>
+    <string name="settings_protocol_label">Protocol</string>
+    <string name="settings_server_url">Server URL</string>
+    <string name="settings_stream_key">Stream key</string>
+    <string name="settings_srt_stream_id">SRT stream ID (optional)</string>
+    <string name="settings_srt_passphrase">SRT passphrase (optional)</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_saved">Stream settings saved</string>
+    <string name="settings_server_url_required">Server URL is required</string>
 </resources>

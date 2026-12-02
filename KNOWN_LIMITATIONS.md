@@ -1,7 +1,5 @@
 # Known Limitations
 
-- **Stream URL:** the default server URL currently comes from the app's
-  `StorageRepository`; a persistent settings UI is in progress.
 - **Single output:** one output stream at a time (`SingleStreamer`). Local
   recording and simultaneous multi-destination output are not implemented yet.
 - **No scene system yet:** the camera is the only visual source.

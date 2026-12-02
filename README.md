@@ -25,12 +25,13 @@ through GitHub Actions.
 - Camera preview (Camera2) with hardware-accelerated encoding.
 - Microphone audio capture.
 - RTMP / RTMPS and SRT streaming to a configurable server URL.
+- Persistent stream settings (protocol, server URL, RTMP stream key, SRT stream ID
+  and passphrase).
 - Live start/stop control.
 - Basic permission handling and rotation handling.
 
 ### In progress
 
-- Stream settings screen (server URL / stream key entry, persistence).
 - Scene system and layer compositor.
 - Audio mixer.
 - Recording.

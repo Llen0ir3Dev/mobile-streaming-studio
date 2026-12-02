@@ -30,7 +30,6 @@
 
 ## In progress
 
-- Stream settings screen with persistent server URL / stream key.
 - Scene engine and layer compositor.
 - Rust core JNI bridge.
 
