@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a feature for the NEXUS streaming studio
+about: Suggest a feature for VEYRA Studio
 title: "[feat] "
 labels: enhancement
 assignees: ""

@@ -1,23 +1,16 @@
-//! NEXUS application core.
+//! VEYRA application core.
 //!
 //! Cross-platform application logic lives here: state management,
 //! orchestration, configuration and persistence.
+//!
+//! A future revision exposes this core to the Android application through a
+//! thin JNI bridge.
 
 use log::info;
 
-/// Initializes the NEXUS application core.
+/// Initializes the VEYRA application core.
 pub fn init() {
-    info!("NEXUS app-core initialized");
-}
-
-#[cfg(target_os = "android")]
-#[no_mangle]
-fn android_main(_app: winit::platform::android::activity::AndroidApp) {
-    android_logger::init_once(android_logger::Config::default().with_max_level(
-        android_logger::LevelFilter::Info,
-    ));
-
-    log::info!("hello world");
+    info!("VEYRA app-core initialized");
 }
 
 #[cfg(test)]

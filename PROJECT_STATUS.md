@@ -4,28 +4,35 @@
 
 ## Current state
 
-- **Phase:** Phase 0 — Research and Architecture (initial scaffold delivered).
-- **Milestone:** First real Android APK compiled by GitHub Actions — **pending CI verification**.
-- **Version:** 0.1.0 (initial scaffold).
+- **Phase:** Phase 1 — Android foundation.
+- **Version:** 0.1.0.
+- **Build system:** Gradle Android app built on GitHub Actions.
 
 ## Delivered
 
-- Public GitHub repository `Llen0ir3Dev/mobile-streaming-studio` (Apache-2.0).
-- Main branch: `main` — Development branch: `develop`.
-- Rust workspace with `crates/app-core` (cdylib for Android native activity).
-- Android build pipeline through `cargo-apk2` (Rust + NDK + `android.app.NativeActivity`).
+- Public repository `Llen0ir3Dev/mobile-streaming-studio` (Apache-2.0).
+- Branches: `main` (stable), `develop` (development).
+- Android application (`android/`) adapted from StreamPack-boilerplate:
+  - Camera2 preview, microphone capture, hardware encoding via StreamPack.
+  - RTMP/RTMPS and SRT streaming.
+  - Permission and rotation handling.
+- StreamPack dependency (Apache-2.0, Maven Central) with attribution.
+- Rust workspace (`crates/app-core`) with unit tests.
+- CI workflows: Android CI (APK + tests + artifact), Android Release
+  (tag → APK + checksum + GitHub Release), Rust Tests, Dependency Audit.
+
+## Verification status
+
+- Local cross-compilation of the Rust core: verified (`cargo check`).
+- Android APK build: verified by GitHub Actions — see workflow runs.
+- Physical-device streaming: **not yet verified on hardware** (requires a
+  physical Android device and a real RTMP/SRT endpoint).
 
 ## In progress
 
-- GitHub Actions workflows (Android CI, Android Release, Rust Tests, Dependency Audit).
-- First green Android APK build on GitHub-hosted runner.
-
-## Not started (planned)
-
-- Scene engine, source manager, compositor, audio engine, video engine,
-  streaming engine, recording engine, network monitor, configuration crates.
-- UI implementation (Slint).
-- Camera / screen capture / streaming features.
+- Stream settings screen with persistent server URL / stream key.
+- Scene engine and layer compositor.
+- Rust core JNI bridge.
 
 ## Honest reporting rules
 

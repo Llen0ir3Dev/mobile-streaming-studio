@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report something that is broken in the NEXUS app
+about: Report something that is broken in VEYRA Studio
 title: "[bug] "
 labels: bug
 assignees: ""

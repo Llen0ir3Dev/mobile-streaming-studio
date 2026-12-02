@@ -2,40 +2,75 @@
 
 ## Overview
 
-NEXUS uses a modular Rust architecture. Rust is the primary language for the
-application core, scene management, source management, compositing, audio and
-streaming orchestration, configuration and state management. Thin Android
-specific integration layers (Camera2, MediaProjection, permissions, foreground
-services, lifecycle) are provided by Kotlin/Java bindings when Android APIs
-require native integration.
+VEYRA Studio is an Android live streaming studio. It uses a layered
+architecture:
 
-## Module map
+1. **Android application layer** (`android/`) — Kotlin application shell, UI and
+   Android platform integration (Camera2, MediaProjection, permissions,
+   lifecycle, foreground services).
+2. **Media engine** — [StreamPack](https://github.com/ThibaultBee/StreamPack)
+   (Apache-2.0), a mature Android streaming SDK providing Camera2 capture,
+   MediaCodec hardware encoding, audio capture, MP4/TS muxing and RTMP/SRT
+   endpoints.
+3. **VEYRA core** (`crates/`) — Rust workspace holding the application's unique
+   domain logic: scene graph, source model, configuration, persistence and
+   streaming orchestration. Exposed to the Android layer through a thin JNI
+   bridge.
+
+## Why this split
+
+- Reuse instead of reinventing: proven open-source media implementations
+  (StreamPack) handle capture/encode/mux/transport, which is exactly the layer
+  where correctness and hardware compatibility matter most.
+- Rust remains the primary language for VEYRA-specific logic (scenes, sources,
+  configuration, orchestration), which is our unique value.
+- Kotlin is limited to the Android shell and platform APIs that are not
+  available to Rust without additional native plumbing.
+
+## Repository layout
 
 ```
+android/            Gradle Android application (Kotlin)
+  app/              UI, permissions, lifecycle, StreamPack integration
 crates/
-├── app-core/         # Application state, orchestration, configuration entry points
-├── scene-engine/     # Scene graph, transitions, persistence
-├── source-manager/   # Source factories and source lifecycle
-├── compositor/       # Layer composition, transforms, blending
-├── audio-engine/     # Audio graph, mixing, effects, level metering
-├── video-engine/     # Capture, processing, encoding orchestration
-├── streaming-engine/ # RTMP/SRT/WHIP output, connection management
-├── recording-engine/ # Local MP4 recording
-├── network-monitor/  # Network, bitrate, dropped frame, thermal monitoring
-└── configuration/    # Persistence and settings model
+  app-core/         Rust core (state, orchestration; JNI bridge planned)
+.github/workflows/  CI: Android APK build, Rust tests, dependency audit
+docs/               Design notes
+third_party/        Attribution and licenses for adapted code
 ```
 
 ## Initial technical decisions (Phase 0)
 
-1. **Primary language:** Rust. The first scaffold crate (`app-core`) is a Rust
-   cdylib consumed by the Android native layer.
-2. **Android UI/native bridge:** `android.app.NativeActivity` via the Rust
-   Windowing stack (`winit` with `android-native-activity`) and `cargo-apk2` as
-   the Android packaging tool. Slint is the selected UI framework for the
-   production interface and will replace the initial native window surface.
-3. **First milestone artifact:** a minimal Rust `hello_world` Android APK
-   produced by GitHub Actions and consumed by the native activity.
+1. **Media engine:** StreamPack 3.2.x (Apache-2.0) via Maven Central.
+   Alternatives (RootEncoder, FFmpeg, GStreamer) were audited; StreamPack was
+   selected for its RTMP/SRT support, Camera2 + MediaCodec hardware path,
+   MediaProjection support, Compose/XML preview widgets and active maintenance.
+2. **App skeleton:** adapted from the official StreamPack-boilerplate
+   (Apache-2.0), rebranded for VEYRA Studio. Attribution preserved under
+   `third_party/`.
+3. **UI:** Android Views (Material Components) for the first functional build;
+   migration to Jetpack Compose is evaluated for the scene editor.
+4. **Build:** Gradle on GitHub-hosted runners (mandatory). Rust tests build the
+   core crates in CI.
+5. **Package identity:** `dev.lenoir.nexus` remains the application ID as a
+   configurable technical identifier to avoid breaking changes. The user-facing
+   brand is VEYRA Studio.
 
-## Future direction
+## Planned modules
 
-See [ROADMAP.md](ROADMAP.md).
+```
+crates/
+├── app-core/         # Application state and orchestration (JNI entry)
+├── scene-engine/     # Scene graph, transitions, persistence
+├── source-manager/   # Source catalog and lifecycle
+├── compositor/       # Layer transforms and composition model
+├── audio-engine/     # Mixing model, metering, effects configuration
+├── streaming-engine/ # Output configuration and connection state machine
+├── recording-engine/ # Recording lifecycle and storage policies
+├── network-monitor/  # Bitrate/fps/dropped-frame/thermal telemetry
+└── configuration/    # Settings model and persistence
+```
+
+The media pipeline itself is provided by StreamPack; the Rust modules model
+configuration, state and orchestration and will drive the pipeline through the
+JNI bridge.

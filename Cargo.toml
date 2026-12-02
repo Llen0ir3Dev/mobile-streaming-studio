@@ -9,8 +9,6 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.81"
 license = "Apache-2.0"
-repository = "https://github.com/Llen0ir3Dev/mobile-streaming-studio"
-readme = "README.md"
 
 [profile.release]
 opt-level = 3

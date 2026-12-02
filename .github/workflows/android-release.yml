@@ -12,69 +12,69 @@ jobs:
   release:
     name: Build release APK and publish
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: android
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Rust toolchain (stable) with Android target
-        uses: dtolnay/rust-toolchain@stable
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
-          targets: aarch64-linux-android
-
-      - name: Install Android SDK command line tools
-        run: |
-          mkdir -p /opt/android-sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/clt.zip
-          unzip -q /tmp/clt.zip -d /opt/android-sdk/cmdline-tools
-          mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+          distribution: temurin
+          java-version: "21"
 
       - name: Accept Android SDK licenses
-        run: yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
 
-      - name: Install Android platform, build-tools and NDK
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Decode release keystore (optional)
+        working-directory: ${{ github.workspace }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --install \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;25.2.9519653"
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
 
-      - name: Set Android NDK home
-        run: echo "ANDROID_NDK_HOME=/opt/android-sdk/ndk/25.2.9519653" >> $GITHUB_ENV
+      - name: Build release APK
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
 
-      - name: Rust formatting check
-        run: cargo fmt --all -- --check
-
-      - name: Rust clippy (android target)
-        run: cargo clippy --workspace --all-targets --all-features --target aarch64-linux-android -- -Dwarnings
-
-      - name: Rust unit tests
-        run: cargo test --workspace
-
-      - name: Install cargo-apk2
-        run: cargo install --locked cargo-apk2
-
-      - name: Build release APK with cargo-apk2
-        run: cargo apk2 build -p app-core --target aarch64-linux-android --features hello_world --release
+      - name: Run unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Compute SHA256 checksum
-        run: sha256sum $(find target/release/apk -name '*.apk' -print -quit) > release-checksum.txt
+        run: sha256sum app/build/outputs/apk/release/*.apk > "$GITHUB_WORKSPACE/release-checksum.txt"
+
+      - name: Verify APK artifact
+        run: |
+          ls -lh app/build/outputs/apk/release/
+          test -n "$(find app/build/outputs/apk/release -name '*.apk' -print -quit)"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: nexus-apk-arm64-release
-          path: target/release/apk/*.apk
+          name: veyra-android-release
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-      - name: Publish release APK
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: NEXUS ${{ github.ref_name }}
+          name: VEYRA Studio ${{ github.ref_name }}
           files: |
-            target/release/apk/*.apk
+            android/app/build/outputs/apk/release/*.apk
             release-checksum.txt
           generate_release_notes: true
           fail_on_unmatched_files: true
