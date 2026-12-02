@@ -1,0 +1,27 @@
+# Rust / Android build artifacts
+/target
+**/*.apk
+**/*.aab
+**/*.keystore
+**/*.jks
+local.properties
+.gradle/
+android/.gradle/
+android/build/
+android/**/build/
+*.log
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.keystore
+secrets/
+credentials/
+
+# Editor
+.idea/
+*.iml
+.vscode/
+.cursor/
+.DS_Store

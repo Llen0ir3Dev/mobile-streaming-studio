@@ -1,0 +1,80 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build release APK and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (stable) with Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK command line tools
+        run: |
+          mkdir -p /opt/android-sdk/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/clt.zip
+          unzip -q /tmp/clt.zip -d /opt/android-sdk/cmdline-tools
+          mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+
+      - name: Accept Android SDK licenses
+        run: yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+
+      - name: Install Android platform, build-tools and NDK
+        run: |
+          /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;25.2.9519653"
+
+      - name: Set Android NDK home
+        run: echo "ANDROID_NDK_HOME=/opt/android-sdk/ndk/25.2.9519653" >> $GITHUB_ENV
+
+      - name: Rust formatting check
+        run: cargo fmt --all -- --check
+
+      - name: Rust clippy (android target)
+        run: cargo clippy --workspace --all-targets --all-features --target aarch64-linux-android -- -Dwarnings
+
+      - name: Rust unit tests
+        run: cargo test --workspace
+
+      - name: Install cargo-apk2
+        run: cargo install --locked cargo-apk2
+
+      - name: Build release APK with cargo-apk2
+        run: cargo apk2 build -p app-core --target aarch64-linux-android --features hello_world --release
+
+      - name: Compute SHA256 checksum
+        run: sha256sum $(find target/release/apk -name '*.apk' -print -quit) > release-checksum.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-apk-arm64-release
+          path: target/release/apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: NEXUS ${{ github.ref_name }}
+          files: |
+            target/release/apk/*.apk
+            release-checksum.txt
+          generate_release_notes: true
+          fail_on_unmatched_files: true

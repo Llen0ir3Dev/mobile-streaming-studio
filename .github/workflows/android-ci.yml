@@ -1,0 +1,75 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  ANDROID_HOME: /opt/android-sdk
+
+jobs:
+  build-apk:
+    name: Build debug APK (arm64-v8a)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (stable) with Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK command line tools
+        run: |
+          mkdir -p /opt/android-sdk/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/clt.zip
+          unzip -q /tmp/clt.zip -d /opt/android-sdk/cmdline-tools
+          mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+
+      - name: Accept Android SDK licenses
+        run: yes | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
+
+      - name: Install Android platform, build-tools and NDK
+        run: |
+          /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;25.2.9519653"
+
+      - name: Set Android NDK home
+        run: echo "ANDROID_NDK_HOME=/opt/android-sdk/ndk/25.2.9519653" >> $GITHUB_ENV
+
+      - name: Rust formatting check
+        run: cargo fmt --all -- --check
+
+      - name: Rust clippy (android target)
+        run: cargo clippy --workspace --all-targets --all-features --target aarch64-linux-android -- -Dwarnings
+
+      - name: Rust unit tests
+        run: cargo test --workspace
+
+      - name: Install cargo-apk2
+        run: cargo install --locked cargo-apk2
+
+      - name: Build Android APK with cargo-apk2
+        run: cargo apk2 build -p app-core --target aarch64-linux-android --features hello_world
+
+      - name: Verify APK artifact
+        run: |
+          ls -lh target/debug/apk/
+          test -n "$(find target/debug/apk -name '*.apk' -print -quit)"
+          file $(find target/debug/apk -name '*.apk' -print -quit)
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-apk-arm64-debug
+          path: target/debug/apk/*.apk
+          if-no-files-found: error
+          retention-days: 14
