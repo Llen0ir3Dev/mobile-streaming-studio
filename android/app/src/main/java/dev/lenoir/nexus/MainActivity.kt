@@ -4,13 +4,16 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import dev.lenoir.nexus.databinding.ActivityMainBinding
 import dev.lenoir.nexus.utils.PermissionsManager
@@ -83,6 +86,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindProperties() {
+        setupStudioShell()
+
         binding.settingsButton.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -139,6 +144,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 binding.liveButton.isChecked = false
             }
+            updateLiveStatus(isStreaming)
         }
 
         viewModel.isTryingConnectionLiveData.observe(this) { isWaitingForConnection ->
@@ -150,6 +156,113 @@ class MainActivity : AppCompatActivity() {
                 binding.liveButton.isChecked = false
             }
         }
+
+        viewModel.streamTargetLiveData.observe(this) { target ->
+            binding.streamTarget.text = getString(R.string.target_format, target)
+        }
+    }
+
+    /**
+     * Wires the studio shell: mode switch, navigation rail and contextual panels.
+     */
+    private fun setupStudioShell() {
+        binding.modeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                applyMode(checkedId == R.id.modeAdvanced)
+            }
+        }
+        binding.modeGroup.check(R.id.modeSimple)
+
+        binding.closePanelButton.setOnClickListener {
+            binding.modeGroup.check(R.id.modeSimple)
+        }
+
+        binding.navCamera.setOnClickListener {
+            selectNav(binding.navCamera)
+            toast(getString(R.string.mode_camera_active))
+        }
+        binding.navScreen.setOnClickListener {
+            selectNav(binding.navScreen)
+            toast(getString(R.string.mode_screen_soon))
+        }
+        binding.navAvatar.setOnClickListener {
+            selectNav(binding.navAvatar)
+            toast(getString(R.string.mode_avatar_soon))
+        }
+        binding.navScenes.setOnClickListener {
+            binding.modeGroup.check(R.id.modeAdvanced)
+            showPanel(Panel.SCENES)
+        }
+        binding.navSources.setOnClickListener {
+            binding.modeGroup.check(R.id.modeAdvanced)
+            showPanel(Panel.SOURCES)
+        }
+        binding.navAudio.setOnClickListener {
+            binding.modeGroup.check(R.id.modeAdvanced)
+            showPanel(Panel.AUDIO)
+        }
+
+        binding.addSceneButton.setOnClickListener { toast(getString(R.string.scenes_soon)) }
+        binding.sceneOneButton.setOnClickListener { toast(getString(R.string.scenes_soon)) }
+
+        binding.previewVisibilitySwitch.setOnCheckedChangeListener { _, isChecked ->
+            binding.preview.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+        }
+        binding.previewVisibilitySwitch.isChecked = true
+
+        currentPanel = Panel.SOURCES
+        selectNav(binding.navCamera)
+    }
+
+    private fun applyMode(advanced: Boolean) {
+        binding.contextPanel.visibility = if (advanced) View.VISIBLE else View.GONE
+        binding.sceneSelector.visibility = if (advanced) View.VISIBLE else View.GONE
+        selectNav(if (advanced) navForPanel(currentPanel) else binding.navCamera)
+    }
+
+    private fun showPanel(panel: Panel) {
+        currentPanel = panel
+        binding.sourcesPanel.visibility = if (panel == Panel.SOURCES) View.VISIBLE else View.GONE
+        binding.audioPanel.visibility = if (panel == Panel.AUDIO) View.VISIBLE else View.GONE
+        binding.scenesPanel.visibility = if (panel == Panel.SCENES) View.VISIBLE else View.GONE
+
+        binding.panelTitle.setText(
+            when (panel) {
+                Panel.SOURCES -> R.string.panel_sources
+                Panel.AUDIO -> R.string.panel_audio
+                Panel.SCENES -> R.string.panel_scenes
+            }
+        )
+
+        selectNav(navForPanel(panel))
+    }
+
+    private fun navForPanel(panel: Panel): View = when (panel) {
+        Panel.SOURCES -> binding.navSources
+        Panel.AUDIO -> binding.navAudio
+        Panel.SCENES -> binding.navScenes
+    }
+
+    private fun selectNav(selected: View) {
+        listOf(
+            binding.navCamera,
+            binding.navScreen,
+            binding.navAvatar,
+            binding.navScenes,
+            binding.navSources,
+            binding.navAudio
+        ).forEach { it.isSelected = it === selected }
+    }
+
+    private fun updateLiveStatus(isStreaming: Boolean) {
+        val color = ContextCompat.getColor(
+            this,
+            if (isStreaming) R.color.veyra_live else R.color.veyra_accent
+        )
+        binding.statusDot.backgroundTintList = ColorStateList.valueOf(color)
+        binding.statusText.setTextColor(color)
+        binding.statusText.setText(if (isStreaming) R.string.status_live else R.string.status_ready)
+        binding.liveLabel.setText(if (isStreaming) R.string.on_air else R.string.go_live)
     }
 
     private fun lockOrientation() {
@@ -203,4 +316,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "MainActivity"
     }
+
+    private enum class Panel { SCENES, SOURCES, AUDIO }
+
+    private var currentPanel = Panel.SOURCES
 }

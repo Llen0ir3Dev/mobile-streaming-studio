@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainViewModel(
@@ -65,6 +66,10 @@ class MainViewModel(
     private val _pendingConnectionFailedFlow = MutableStateFlow<Throwable?>(null)
     val pendingConnectionFailedLiveData: LiveData<Throwable> =
         _pendingConnectionFailedFlow.filterNotNull().asLiveData()
+
+    /** Masked destination shown in the studio status bar. */
+    val streamTargetLiveData: LiveData<String> =
+        storageRepository.settingsFlow.map { it.displayTarget() }.asLiveData()
 
     init {
         /**

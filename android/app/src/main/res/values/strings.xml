@@ -1,9 +1,56 @@
 <resources>
     <string name="app_name">VEYRA Studio</string>
+    <string name="brand_name">VEYRA</string>
     <string name="app_tagline">CREATE. CONNECT. GO LIVE.</string>
     <string name="denied">Denied</string>
     <string name="accept">Accept</string>
 
+    <!-- Studio shell -->
+    <string name="mode_simple">SIMPLE</string>
+    <string name="mode_advanced">ADVANCED</string>
+    <string name="nav_camera">Camera mode</string>
+    <string name="nav_screen">Screen mode</string>
+    <string name="nav_avatar">Avatar mode</string>
+    <string name="nav_scenes">Scenes</string>
+    <string name="nav_sources">Sources</string>
+    <string name="nav_audio">Audio</string>
+    <string name="nav_camera_short">CAM</string>
+    <string name="nav_screen_short">SCR</string>
+    <string name="nav_avatar_short">AVT</string>
+    <string name="nav_scenes_short">SCN</string>
+    <string name="nav_sources_short">SRC</string>
+    <string name="nav_audio_short">AUD</string>
+
+    <string name="panel_sources">Sources</string>
+    <string name="panel_audio">Audio</string>
+    <string name="panel_scenes">Scenes</string>
+    <string name="close_panel">Close panel</string>
+    <string name="preview_badge">PREVIEW</string>
+
+    <string name="source_camera">Camera</string>
+    <string name="source_camera_desc">Rear camera · preview visibility</string>
+    <string name="source_microphone">Microphone</string>
+    <string name="source_microphone_desc">Built-in microphone</string>
+    <string name="source_on">ON</string>
+    <string name="add_source_soon">+ Add source (Phase 3)</string>
+    <string name="scenes_soon">Scenes arrive in Phase 3.</string>
+    <string name="audio_soon">Volume, mute, gain and noise suppression arrive in Phase 4.</string>
+    <string name="scene_one">Scene 1</string>
+    <string name="add_scene_soon">+ SCENE</string>
+    <string name="scene_placeholder_hint">Scene switching arrives in Phase 3</string>
+
+    <string name="status_ready">READY</string>
+    <string name="status_live">LIVE</string>
+    <string name="go_live">GO LIVE</string>
+    <string name="on_air">ON AIR</string>
+    <string name="target_format">→ %1$s</string>
+    <string name="target_metrics">TARGET 720p · 25 fps</string>
+
+    <string name="mode_camera_active">Camera mode active</string>
+    <string name="mode_screen_soon">Screen capture arrives in Phase 2</string>
+    <string name="mode_avatar_soon">Avatar mode arrives in Phase 3</string>
+
+    <!-- Settings -->
     <string name="settings">Stream settings</string>
     <string name="settings_title">Stream settings</string>
     <string name="settings_protocol_label">Protocol</string>

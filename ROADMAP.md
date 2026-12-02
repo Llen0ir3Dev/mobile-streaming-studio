@@ -14,6 +14,9 @@
 - [x] Installable Android APK built by GitHub Actions (camera → RTMP/SRT).
 - [x] StreamPack integration (camera, mic, RTMP/RTMPS, SRT).
 - [x] Stream settings UI (URL, stream key, persistence).
+- [x] Landscape studio shell (Simple/Advanced, rail, preview, contextual
+      panels, status/GO LIVE bar).
+- [ ] Real scene/source/audio data behind the panels.
 - [ ] App shell/navigation (Studio, Scenes, Settings).
 - [ ] Rust core JNI bridge.
 

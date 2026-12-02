@@ -28,6 +28,9 @@ through GitHub Actions.
 - Persistent stream settings (protocol, server URL, RTMP stream key, SRT stream ID
   and passphrase).
 - Live start/stop control.
+- Landscape studio shell: Simple/Advanced modes, navigation rail, central
+  preview, contextual Sources/Audio/Scenes panel and a production status bar
+  (scenes and audio panels are honest Phase 3/4 placeholders).
 - Basic permission handling and rotation handling.
 
 ### In progress
@@ -49,6 +52,7 @@ through GitHub Actions.
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md)
+- [UI/UX design specification](docs/design/UI_UX_SPEC.md)
 - [Building](BUILDING.md)
 - [Testing](TESTING.md)
 - [Known limitations](KNOWN_LIMITATIONS.md)

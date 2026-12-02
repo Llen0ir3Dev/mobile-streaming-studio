@@ -1,43 +1,564 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/veyra_background"
+    android:orientation="vertical"
     tools:context=".MainActivity">
 
-    <io.github.thibaultbee.streampack.ui.views.PreviewView
-        android:id="@+id/preview"
+    <!-- Top bar: brand, mode switch, settings -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_height="@dimen/veyra_top_bar_height"
+        android:background="@color/veyra_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/veyra_space_lg"
+        android:paddingEnd="@dimen/veyra_space_sm">
 
-    <ImageButton
-        android:id="@+id/settingsButton"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_margin="16dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/settings"
-        android:src="@android:drawable/ic_menu_manage"
-        android:tint="@color/white"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_launcher_foreground" />
 
-    <ToggleButton
-        android:id="@+id/liveButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
-        android:background="@drawable/ic_live_button"
-        android:textColor="@color/white"
-        android:textOff=""
-        android:textOn=""
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/veyra_space_sm"
+            android:letterSpacing="0.12"
+            android:text="@string/brand_name"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/veyra_space_md"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:text="@string/app_tagline"
+            android:textColor="@color/veyra_accent"
+            android:textSize="9sp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/modeGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/modeSimple"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:minWidth="0dp"
+                android:paddingStart="@dimen/veyra_space_md"
+                android:paddingEnd="@dimen/veyra_space_md"
+                android:text="@string/mode_simple"
+                android:textSize="10sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/modeAdvanced"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:minWidth="0dp"
+                android:paddingStart="@dimen/veyra_space_md"
+                android:paddingEnd="@dimen/veyra_space_md"
+                android:text="@string/mode_advanced"
+                android:textSize="10sp" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <ImageButton
+            android:id="@+id/settingsButton"
+            android:layout_width="@dimen/veyra_touch_target"
+            android:layout_height="@dimen/veyra_touch_target"
+            android:layout_marginStart="@dimen/veyra_space_xs"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings"
+            android:src="@android:drawable/ic_menu_manage"
+            android:tint="@color/white" />
+    </LinearLayout>
+
+    <!-- Body: rail + stage + contextual panel -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Left navigation rail -->
+        <LinearLayout
+            android:layout_width="@dimen/veyra_nav_rail_width"
+            android:layout_height="match_parent"
+            android:background="@color/veyra_surface"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/veyra_space_sm"
+            android:paddingBottom="@dimen/veyra_space_sm">
+
+            <TextView
+                android:id="@+id/navCamera"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_camera"
+                android:text="@string/nav_camera_short" />
+
+            <TextView
+                android:id="@+id/navScreen"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_screen"
+                android:text="@string/nav_screen_short" />
+
+            <TextView
+                android:id="@+id/navAvatar"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_avatar"
+                android:text="@string/nav_avatar_short" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="@dimen/veyra_space_md"
+                android:layout_marginTop="@dimen/veyra_space_sm"
+                android:layout_marginEnd="@dimen/veyra_space_md"
+                android:layout_marginBottom="@dimen/veyra_space_sm"
+                android:background="@color/veyra_divider" />
+
+            <TextView
+                android:id="@+id/navScenes"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_scenes"
+                android:text="@string/nav_scenes_short" />
+
+            <TextView
+                android:id="@+id/navSources"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_sources"
+                android:text="@string/nav_sources_short" />
+
+            <TextView
+                android:id="@+id/navAudio"
+                style="@style/VeyraNavItem"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:contentDescription="@string/nav_audio"
+                android:text="@string/nav_audio_short" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- Center stage -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/black"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@color/black">
+
+                <io.github.thibaultbee.streampack.ui.views.PreviewView
+                    android:id="@+id/preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/veyra_space_md"
+                    android:background="#66000000"
+                    android:letterSpacing="0.1"
+                    android:paddingStart="@dimen/veyra_space_sm"
+                    android:paddingTop="@dimen/veyra_space_xs"
+                    android:paddingEnd="@dimen/veyra_space_sm"
+                    android:paddingBottom="@dimen/veyra_space_xs"
+                    android:text="@string/preview_badge"
+                    android:textColor="@color/white"
+                    android:textSize="10sp" />
+            </FrameLayout>
+
+            <HorizontalScrollView
+                android:id="@+id/sceneSelector"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/veyra_scene_selector_height"
+                android:background="@color/veyra_background"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/veyra_space_md"
+                    android:paddingEnd="@dimen/veyra_space_md">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/sceneOneButton"
+                        style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:minWidth="0dp"
+                        android:text="@string/scene_one"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        app:backgroundTint="@color/veyra_primary_dark" />
+
+                    <TextView
+                        android:id="@+id/addSceneButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/veyra_touch_target"
+                        android:layout_marginStart="@dimen/veyra_space_sm"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingStart="@dimen/veyra_space_md"
+                        android:paddingEnd="@dimen/veyra_space_md"
+                        android:text="@string/add_scene_soon"
+                        android:textColor="@color/veyra_muted"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/veyra_space_md"
+                        android:text="@string/scene_placeholder_hint"
+                        android:textColor="@color/veyra_muted"
+                        android:textSize="10sp" />
+                </LinearLayout>
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <!-- Right contextual panel -->
+        <LinearLayout
+            android:id="@+id/contextPanel"
+            android:layout_width="@dimen/veyra_panel_width"
+            android:layout_height="match_parent"
+            android:background="@color/veyra_surface"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/veyra_touch_target"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/veyra_space_lg"
+                android:paddingEnd="@dimen/veyra_space_xs">
+
+                <TextView
+                    android:id="@+id/panelTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.08"
+                    android:text="@string/panel_sources"
+                    android:textColor="@color/veyra_on_surface"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/closePanelButton"
+                    android:layout_width="@dimen/veyra_touch_target"
+                    android:layout_height="@dimen/veyra_touch_target"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/close_panel"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    android:tint="@color/veyra_muted" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/veyra_divider" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <!-- Sources -->
+                <LinearLayout
+                    android:id="@+id/sourcesPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:padding="@dimen/veyra_space_lg">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingTop="@dimen/veyra_space_sm"
+                        android:paddingBottom="@dimen/veyra_space_sm">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/source_camera"
+                                android:textColor="@color/veyra_on_surface"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/source_camera_desc"
+                                android:textColor="@color/veyra_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/previewVisibilitySwitch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:contentDescription="@string/source_camera_desc" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/veyra_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingTop="@dimen/veyra_space_md"
+                        android:paddingBottom="@dimen/veyra_space_md">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/source_microphone"
+                                android:textColor="@color/veyra_on_surface"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/source_microphone_desc"
+                                android:textColor="@color/veyra_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/source_on"
+                            android:textColor="@color/veyra_accent"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/veyra_divider" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/veyra_space_lg"
+                        android:text="@string/add_source_soon"
+                        android:textColor="@color/veyra_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Audio -->
+                <LinearLayout
+                    android:id="@+id/audioPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:padding="@dimen/veyra_space_lg"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingTop="@dimen/veyra_space_sm"
+                        android:paddingBottom="@dimen/veyra_space_sm">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/source_microphone"
+                            android:textColor="@color/veyra_on_surface"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/source_on"
+                            android:textColor="@color/veyra_accent"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="@color/veyra_divider" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/veyra_space_lg"
+                        android:text="@string/audio_soon"
+                        android:textColor="@color/veyra_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Scenes -->
+                <LinearLayout
+                    android:id="@+id/scenesPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:padding="@dimen/veyra_space_lg"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@color/veyra_primary_dark"
+                        android:padding="@dimen/veyra_space_md"
+                        android:text="@string/scene_one"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/veyra_space_lg"
+                        android:text="@string/scenes_soon"
+                        android:textColor="@color/veyra_muted"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Bottom production bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/veyra_bottom_bar_height"
+        android:background="@color/veyra_background"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/veyra_space_lg"
+        android:paddingEnd="@dimen/veyra_space_lg">
+
+        <View
+            android:id="@+id/statusDot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:background="@drawable/bg_status_dot" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/veyra_space_sm"
+            android:letterSpacing="0.1"
+            android:text="@string/status_ready"
+            android:textColor="@color/veyra_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/streamTarget"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/veyra_space_md"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/veyra_muted"
+            android:textSize="11sp"
+            tools:text="→ rtmp://live.example.com" />
+
+        <TextView
+            android:id="@+id/streamMetrics"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/veyra_space_lg"
+            android:text="@string/target_metrics"
+            android:textColor="@color/veyra_muted"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/liveLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/veyra_space_sm"
+            android:letterSpacing="0.08"
+            android:text="@string/go_live"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ToggleButton
+            android:id="@+id/liveButton"
+            android:layout_width="@dimen/veyra_live_button_size"
+            android:layout_height="@dimen/veyra_live_button_size"
+            android:background="@drawable/ic_live_button"
+            android:contentDescription="@string/go_live"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:textColor="@color/white"
+            android:textOff=""
+            android:textOn="" />
+    </LinearLayout>
+</LinearLayout>

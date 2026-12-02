@@ -16,6 +16,10 @@
   - Camera2 preview, microphone capture, hardware encoding via StreamPack.
   - RTMP/RTMPS and SRT streaming.
   - Permission and rotation handling.
+  - Landscape studio shell with Simple/Advanced modes, navigation rail,
+    preview stage, contextual panels and status/GO LIVE bar.
+  - Persistent stream settings (protocol, URL, key, SRT parameters).
+  - VEYRA brand palette, launcher icon and Android 12+ splash screen.
 - StreamPack dependency (Apache-2.0, Maven Central) with attribution.
 - Rust workspace (`crates/app-core`) with unit tests.
 - CI workflows: Android CI (APK + tests + artifact), Android Release

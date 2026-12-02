@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="veyra_space_xs">4dp</dimen>
+    <dimen name="veyra_space_sm">8dp</dimen>
+    <dimen name="veyra_space_md">12dp</dimen>
+    <dimen name="veyra_space_lg">16dp</dimen>
+    <dimen name="veyra_space_xl">24dp</dimen>
+
+    <dimen name="veyra_touch_target">48dp</dimen>
+    <dimen name="veyra_nav_rail_width">76dp</dimen>
+    <dimen name="veyra_panel_width">300dp</dimen>
+    <dimen name="veyra_top_bar_height">56dp</dimen>
+    <dimen name="veyra_bottom_bar_height">72dp</dimen>
+    <dimen name="veyra_scene_selector_height">52dp</dimen>
+    <dimen name="veyra_live_button_size">56dp</dimen>
+</resources>

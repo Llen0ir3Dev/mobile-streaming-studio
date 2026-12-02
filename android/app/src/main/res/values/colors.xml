@@ -4,8 +4,12 @@
     <color name="veyra_primary">#FF7C4DFF</color>
     <color name="veyra_primary_dark">#FF4A2FBF</color>
     <color name="veyra_accent">#FF00E5A0</color>
+    <color name="veyra_live">#FFFF3B5C</color>
     <color name="veyra_background">#FF0B0B12</color>
     <color name="veyra_surface">#FF16122B</color>
+    <color name="veyra_on_surface">#FFF2F2F7</color>
+    <color name="veyra_muted">#99FFFFFF</color>
+    <color name="veyra_divider">#22FFFFFF</color>
     <color name="veyra_on_primary">#FFFFFFFF</color>
 
     <color name="black">#FF000000</color>

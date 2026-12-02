@@ -72,4 +72,27 @@ class StreamSettingsTest {
 
         assertEquals("", settings.toStreamUrl())
     }
+
+    @Test
+    fun displayTargetMasksRtmpStreamKey() {
+        val settings = StreamSettings(
+            protocol = StreamProtocol.RTMP,
+            serverUrl = "rtmp://host:1935/app",
+            streamKey = "super-secret"
+        )
+
+        assertEquals("rtmp://host:1935", settings.displayTarget())
+    }
+
+    @Test
+    fun displayTargetMasksSrtParams() {
+        val settings = StreamSettings(
+            protocol = StreamProtocol.SRT,
+            serverUrl = "srt://host:9998",
+            srtStreamId = "live",
+            srtPassphrase = "super-secret"
+        )
+
+        assertEquals("srt://host:9998", settings.displayTarget())
+    }
 }

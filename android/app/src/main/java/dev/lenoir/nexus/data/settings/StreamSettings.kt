@@ -57,6 +57,34 @@ data class StreamSettings(
         }
     }
 
+    /**
+     * A safe, human-readable target for the studio status bar.
+     *
+     * Never includes the stream key or SRT passphrase.
+     */
+    fun displayTarget(): String {
+        val url = toStreamUrl()
+        if (url.isBlank()) return protocol.name
+
+        return runCatching {
+            val uri = java.net.URI(url)
+            val host = uri.host
+            if (host.isNullOrBlank()) {
+                protocol.name
+            } else {
+                buildString {
+                    append(uri.scheme ?: protocol.name.lowercase())
+                    append("://")
+                    append(host)
+                    if (uri.port > 0) {
+                        append(':')
+                        append(uri.port)
+                    }
+                }
+            }
+        }.getOrDefault(protocol.name)
+    }
+
     companion object {
         const val DEFAULT_RTMP_URL = "rtmp://my.server.url:1935/app"
 
