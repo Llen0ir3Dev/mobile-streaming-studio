@@ -1,16 +1,17 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.Veyra" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorPrimaryVariant">@color/purple_700</item>
-        <item name="colorOnPrimary">@color/black</item>
+        <!-- VEYRA brand colors. -->
+        <item name="colorPrimary">@color/veyra_primary</item>
+        <item name="colorPrimaryVariant">@color/veyra_primary_dark</item>
+        <item name="colorOnPrimary">@color/veyra_on_primary</item>
         <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/teal_200</item>
-        <item name="colorSecondaryVariant">@color/teal_200</item>
-        <item name="colorOnSecondary">@color/black</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-        <!-- Customize your theme here. -->
+        <item name="colorSecondary">@color/veyra_accent</item>
+        <item name="colorSecondaryVariant">@color/veyra_accent</item>
+        <item name="colorOnSecondary">@color/veyra_background</item>
+        <!-- System bars. -->
+        <item name="android:statusBarColor">@color/veyra_background</item>
+        <item name="android:navigationBarColor">@color/veyra_background</item>
+        <item name="android:windowBackground">@color/veyra_background</item>
     </style>
 </resources>
