@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
@@ -16,11 +17,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import dev.lenoir.nexus.databinding.ActivityMainBinding
+import dev.lenoir.nexus.stream.StreamingService
 import dev.lenoir.nexus.utils.PermissionsManager
 import dev.lenoir.nexus.utils.showDialog
 import dev.lenoir.nexus.utils.toast
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.extensions.defaultCameraId
-import io.github.thibaultbee.streampack.core.streamers.lifecycle.StreamerLifeCycleObserver
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -44,7 +45,6 @@ class MainActivity : AppCompatActivity() {
         streamerRequiredPermissions,
         onAllGranted = { onPermissionsGranted() },
         onShowPermissionRationale = { permissions, onRequiredPermissionLastTime ->
-            // Explain why we need permissions
             showDialog(
                 title = "Permissions denied",
                 message = "Explain why you need to grant $permissions permissions to stream",
@@ -62,19 +62,19 @@ class MainActivity : AppCompatActivity() {
             )
         })
 
-    /**
-     * Listen to lifecycle events. So we don't have to stop the streamer manually in `onPause` and release in `onDestroy
-     */
-    private val streamerLifeCycleObserver by lazy { StreamerLifeCycleObserver(viewModel.streamer) }
-
     private val requestLocalNetworkPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             if (isGranted) {
-                viewModel.startStream()
+                beginStream()
             } else {
                 binding.liveButton.isChecked = false
                 toast("Local network permission denied")
             }
+        }
+
+    private val requestNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // Notifications are optional: denial must never block a live.
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,11 +96,25 @@ class MainActivity : AppCompatActivity() {
             if (view.isPressed) {
                 if (isChecked) {
                     lifecycleScope.launch {
-                        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) && viewModel.needsLocalNetworkPermission()) {
+                        if (!hasStreamerPermissions()) {
+                            binding.liveButton.isChecked = false
+                            permissionsManager.requestPermissions()
+                            return@launch
+                        }
+                        if (!viewModel.hasStreamTarget()) {
+                            binding.liveButton.isChecked = false
+                            toast("Configure a server URL before going live")
+                            return@launch
+                        }
+                        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) &&
+                            viewModel.needsLocalNetworkPermission()
+                        ) {
                             Log.i(TAG, "Local network permission is required for Android 37+")
-                            requestLocalNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                            requestLocalNetworkPermissionLauncher.launch(
+                                Manifest.permission.ACCESS_LOCAL_NETWORK
+                            )
                         } else {
-                            viewModel.startStream()
+                            beginStream()
                         }
                     }
                 } else {
@@ -109,13 +123,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Register the lifecycle observer
-        lifecycle.addObserver(streamerLifeCycleObserver)
+        // The streamer is application-scoped. Do not register StreamPack's
+        // StreamerLifeCycleObserver: it stops capture in Activity.onPause.
 
-        // Configure the streamer
         configureStreamer()
 
-        // Bind events
         viewModel.closedThrowableLiveData.observe(this) {
             Log.e(TAG, "Disconnect: $it")
             toast("Disconnect: ${it.message}")
@@ -137,24 +149,24 @@ class MainActivity : AppCompatActivity() {
             } else {
                 unlockOrientation()
             }
-            if (isStreaming) {
-                binding.liveButton.isChecked = true
-            } else if (viewModel.isTryingConnectionLiveData.value == true) {
-                binding.liveButton.isChecked = true
-            } else {
-                binding.liveButton.isChecked = false
-            }
+            binding.liveButton.isChecked =
+                isStreaming || viewModel.isTryingConnectionLiveData.value == true
             updateLiveStatus(isStreaming)
         }
 
         viewModel.isTryingConnectionLiveData.observe(this) { isWaitingForConnection ->
-            if (isWaitingForConnection) {
-                binding.liveButton.isChecked = true
-            } else if (viewModel.isStreamingLiveData.value == true) {
-                binding.liveButton.isChecked = true
-            } else {
-                binding.liveButton.isChecked = false
-            }
+            binding.liveButton.isChecked =
+                isWaitingForConnection || viewModel.isStreamingLiveData.value == true
+        }
+
+        viewModel.micMutedLiveData.observe(this) { muted ->
+            binding.sourceMicrophoneSwitch.isChecked = !muted
+            binding.microphoneMuteSwitch.isChecked = !muted
+        }
+
+        viewModel.cameraMutedLiveData.observe(this) { muted ->
+            binding.previewVisibilitySwitch.isChecked = !muted
+            binding.preview.visibility = if (muted) View.INVISIBLE else View.VISIBLE
         }
 
         viewModel.streamTargetLiveData.observe(this) { target ->
@@ -162,9 +174,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Wires the studio shell: mode switch, navigation rail and contextual panels.
-     */
+    /** Starts the foreground service before opening the live transport. */
+    private fun beginStream() {
+        try {
+            StreamingService.start(this)
+            viewModel.startStream()
+        } catch (throwable: Throwable) {
+            Log.e(TAG, "Unable to start the foreground streaming service", throwable)
+            binding.liveButton.isChecked = false
+            toast("Unable to start background live: ${throwable.message}")
+        }
+    }
+
+    private fun hasStreamerPermissions(): Boolean = streamerRequiredPermissions.all {
+        ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /** Wires the studio shell: mode switch, navigation rail and contextual panels. */
     private fun setupStudioShell() {
         binding.modeGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -205,10 +242,21 @@ class MainActivity : AppCompatActivity() {
         binding.addSceneButton.setOnClickListener { toast(getString(R.string.scenes_soon)) }
         binding.sceneOneButton.setOnClickListener { toast(getString(R.string.scenes_soon)) }
 
-        binding.previewVisibilitySwitch.setOnCheckedChangeListener { _, isChecked ->
-            binding.preview.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+        binding.previewVisibilitySwitch.setOnCheckedChangeListener { view, isChecked ->
+            if (view.isPressed) {
+                viewModel.setCameraMuted(!isChecked)
+            }
         }
-        binding.previewVisibilitySwitch.isChecked = true
+        binding.sourceMicrophoneSwitch.setOnCheckedChangeListener { view, isChecked ->
+            if (view.isPressed) {
+                viewModel.setMicMuted(!isChecked)
+            }
+        }
+        binding.microphoneMuteSwitch.setOnCheckedChangeListener { view, isChecked ->
+            if (view.isPressed) {
+                viewModel.setMicMuted(!isChecked)
+            }
+        }
 
         currentPanel = Panel.SOURCES
         selectNav(binding.navCamera)
@@ -266,12 +314,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun lockOrientation() {
-        /**
-         * Lock orientation while stream is running to avoid stream interruption if
-         * user turns the device.
-         * For landscape only mode, set [requireActivity().requestedOrientation] to
-         * [ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE].
-         */
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
     }
 
@@ -286,20 +328,20 @@ class MainActivity : AppCompatActivity() {
 
     @RequiresPermission(allOf = [Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO])
     private fun onPermissionsGranted() {
+        requestNotificationPermissionIfNeeded()
         setAVSource()
         setStreamerView()
     }
 
     @RequiresPermission(allOf = [Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO])
     private fun setAVSource() {
-        // Set audio and video sources.
         viewModel.setAudioSource()
         viewModel.setCameraId(defaultCameraId)
     }
 
     private fun setStreamerView() {
         lifecycleScope.launch {
-            binding.preview.setVideoSourceProvider(viewModel.streamer) // Bind the streamer to the preview
+            binding.preview.setVideoSourceProvider(viewModel.streamer)
         }
     }
 

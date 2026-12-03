@@ -8,191 +8,142 @@ import android.util.Size
 import androidx.annotation.RequiresPermission
 import androidx.core.net.toUri
 import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
 import dev.lenoir.nexus.data.rotation.RotationRepository
 import dev.lenoir.nexus.data.storage.StorageRepository
+import dev.lenoir.nexus.stream.StreamSession
 import dev.lenoir.nexus.utils.NetworkUtils
 import io.github.thibaultbee.streampack.core.elements.sources.audio.audiorecord.MicrophoneSourceFactory
-import io.github.thibaultbee.streampack.core.interfaces.releaseBlocking
 import io.github.thibaultbee.streampack.core.interfaces.setCameraId
-import io.github.thibaultbee.streampack.core.interfaces.startStream
 import io.github.thibaultbee.streampack.core.streamers.single.AudioConfig
 import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
 import io.github.thibaultbee.streampack.core.streamers.single.VideoConfig
 import io.github.thibaultbee.streampack.core.utils.extensions.isClosedException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/**
+ * Studio-side client of the application-scoped [StreamSession].
+ *
+ * This ViewModel configures and observes the streamer but deliberately does not
+ * own its lifecycle: leaving the studio must not release an active live.
+ */
 class MainViewModel(
     private val storageRepository: StorageRepository,
     private val rotationRepository: RotationRepository,
-    val streamer: SingleStreamer
+    private val session: StreamSession
 ) : ViewModel() {
     private val defaultDispatcher = Dispatchers.Default
 
-    /**
-     * A LiveData to observe the stream state.
-     */
-    val isStreamingLiveData: LiveData<Boolean>
-        get() = streamer.isStreamingFlow.asLiveData()
+    /** Streamer exposed only for preview/configuration APIs. */
+    val streamer: SingleStreamer
+        get() = session.streamer
 
-    /**
-     * A LiveData to observe the pending connection state.
-     */
-    private val _isTryingConnectionLiveData = MutableLiveData<Boolean>()
-    val isTryingConnectionLiveData: LiveData<Boolean> = _isTryingConnectionLiveData
+    val isStreamingLiveData: LiveData<Boolean> = session.isStreamingFlow.asLiveData()
+    val isTryingConnectionLiveData: LiveData<Boolean> = session.isConnectingFlow.asLiveData()
+    val micMutedLiveData: LiveData<Boolean> = session.micMutedFlow.asLiveData()
+    val cameraMutedLiveData: LiveData<Boolean> = session.cameraMutedFlow.asLiveData()
 
-    /**
-     * A LiveData to observe async disconnection errors.
-     */
+    /** A LiveData to observe async disconnection errors. */
     val closedThrowableLiveData: LiveData<Throwable> =
-        streamer.throwableFlow.filterNotNull().filter { it.isClosedException }.asLiveData()
+        session.throwableFlow.filterNotNull().filter { it.isClosedException }.asLiveData()
 
-    /**
-     * A LiveData to observe streamer errors.
-     */
+    /** A LiveData to observe streamer errors. */
     val throwableLiveData: LiveData<Throwable> =
-        streamer.throwableFlow.filterNotNull().filter { !it.isClosedException }.asLiveData()
+        session.throwableFlow.filterNotNull().filter { !it.isClosedException }.asLiveData()
 
-    /** The connection failed to established */
-    private val _pendingConnectionFailedFlow = MutableStateFlow<Throwable?>(null)
+    /** Errors raised while establishing the connection. */
     val pendingConnectionFailedLiveData: LiveData<Throwable> =
-        _pendingConnectionFailedFlow.filterNotNull().asLiveData()
+        session.lastErrorFlow.filterNotNull().asLiveData()
 
     /** Masked destination shown in the studio status bar. */
     val streamTargetLiveData: LiveData<String> =
         storageRepository.settingsFlow.map { it.displayTarget() }.asLiveData()
 
     init {
-        /**
-         * Listens to device rotation.
-         */
         viewModelScope.launch(defaultDispatcher) {
             rotationRepository.rotationFlow.collect {
-                streamer.setTargetRotation(it)
+                session.streamer.setTargetRotation(it)
             }
         }
     }
 
-    /**
-     * Starts the stream.
-     *
-     * Replace with a valid URL.
-     */
+    /** Starts the live on the application scope. */
     fun startStream() {
         viewModelScope.launch {
-            _isTryingConnectionLiveData.postValue(true)
-            try {
-                /**
-                 * For SRT, use srt://my.server.url:9998?streamid=myStreamId&passphrase=myPassphrase
-                 */
-                streamer.startStream(storageRepository.urlStringFlow.first())
-            } catch (t: Throwable) {
-                _pendingConnectionFailedFlow.emit(t)
-            } finally {
-                _isTryingConnectionLiveData.postValue(false)
-            }
+            session.start(storageRepository.urlStringFlow.first())
         }
     }
 
-    /**
-     * Stops the stream.
-     */
+    /** Stops the live; [StreamingService] observes the session and shuts down. */
     fun stopStream() {
-        viewModelScope.launch {
-            streamer.stopStream()
-        }
+        session.stop()
     }
 
-    /**
-     * Sets the audio configuration.
-     *
-     * You can verify the device supported configuration with [SingleStreamer.getInfo].
-     */
+    fun setMicMuted(muted: Boolean) {
+        session.setMicMuted(muted)
+    }
+
+    fun setCameraMuted(muted: Boolean) {
+        session.setCameraMuted(muted)
+    }
+
+    private fun canReconfigure(): Boolean =
+        !session.isStreamingFlow.value && !session.isConnectingFlow.value
+
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun setAudioConfig() {
-        /**
-         * There are other parameters in the [AudioConfig] such as:
-         * - byteFormat
-         * - enableEchoCanceler
-         * - enableNoiseSuppressor
-         * They will be initialized with an appropriate default value.
-         */
+        if (!canReconfigure()) return
         val audioConfig = AudioConfig(
             mimeType = MediaFormat.MIMETYPE_AUDIO_AAC,
             sampleRate = 44100,
             channelConfig = AudioFormat.CHANNEL_IN_STEREO
         )
-
         viewModelScope.launch {
-            streamer.setAudioConfig(audioConfig)
+            session.streamer.setAudioConfig(audioConfig)
         }
     }
 
-    /**
-     * Sets the video configuration.
-     *
-     * You can verify the device supported configuration with [SingleStreamer.getInfo].
-     */
     fun setVideoConfig() {
-        /**
-         * There are other parameters in the [VideoConfig] such as:
-         * - bitrate
-         * - profile
-         * - level
-         * - gopSize
-         * They will be initialized with an appropriate default value.
-         */
+        if (!canReconfigure()) return
         val videoConfig = VideoConfig(
-            mimeType = MediaFormat.MIMETYPE_VIDEO_AVC, resolution = Size(1280, 720), fps = 25
+            mimeType = MediaFormat.MIMETYPE_VIDEO_AVC,
+            resolution = Size(1280, 720),
+            fps = 25
         )
-
         viewModelScope.launch {
-            streamer.setVideoConfig(videoConfig)
+            session.streamer.setVideoConfig(videoConfig)
         }
     }
 
-    /**
-     * Sets the microphone as the audio source.
-     */
     fun setAudioSource() {
+        if (!canReconfigure()) return
         viewModelScope.launch {
-            streamer.setAudioSource(MicrophoneSourceFactory())
+            session.streamer.setAudioSource(MicrophoneSourceFactory())
         }
     }
 
-    /**
-     * Sets the camera with the given id as the video source.
-     *
-     * @param cameraId The camera id.
-     */
     @RequiresPermission(Manifest.permission.CAMERA)
     fun setCameraId(cameraId: String) {
+        if (!canReconfigure()) return
         viewModelScope.launch {
-            streamer.setCameraId(cameraId)
+            session.streamer.setCameraId(cameraId)
         }
     }
+
+    suspend fun hasStreamTarget(): Boolean =
+        storageRepository.urlStringFlow.first().isNotBlank()
 
     suspend fun needsLocalNetworkPermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN) return false
         val descriptor = storageRepository.urlStringFlow.first()
         val host = descriptor.toUri().host
         return host?.let { NetworkUtils.isLocalHost(it) } ?: false
-    }
-
-    override fun onCleared() {
-        streamer.releaseBlocking()
-    }
-
-    companion object {
-        private const val TAG = "MainViewModel"
     }
 }

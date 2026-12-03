@@ -60,6 +60,44 @@
     <string name="settings_srt_passphrase">SRT passphrase (optional)</string>
     <string name="settings_save">Save</string>
     <string name="settings_cancel">Cancel</string>
-    <string name="settings_saved">Stream settings saved</string>
+    <string name="settings_saved">Settings saved</string>
     <string name="settings_server_url_required">Server URL is required</string>
+
+    <!-- Floating live control settings -->
+    <string name="floating_control_title">Floating live control</string>
+    <string name="floating_control_description">Show live controls over other apps while streaming.</string>
+    <string name="floating_control_enable">Enable floating control</string>
+    <string name="floating_control_permission_status">Overlay permission: %1$s</string>
+    <string name="floating_control_permission_granted">Granted</string>
+    <string name="floating_control_permission_denied">Denied</string>
+    <string name="floating_control_permission_grant">Grant overlay permission</string>
+    <string name="floating_control_permission_manage">Manage overlay permission</string>
+    <string name="floating_control_permission_explanation">Overlay permission is optional. If denied, streaming still works; only the floating control will not appear over other apps.</string>
+    <string name="floating_control_permission_unavailable">Overlay settings are unavailable on this device. Streaming is not affected.</string>
+    <string name="floating_control_transparency_label">Overlay opacity</string>
+    <string name="floating_control_size_label">Overlay size</string>
+    <string name="floating_control_shape_label">Shape</string>
+    <string name="floating_control_shape_circle">Circle</string>
+    <string name="floating_control_shape_rounded">Rounded rectangle</string>
+    <string name="floating_control_shape_rectangle">Rectangle</string>
+    <string name="floating_control_shape_compact">Compact bar</string>
+    <string name="floating_control_percentage_value">%1$d%%</string>
+    <string name="floating_control_slider_content_description">%1$s, %2$d percent</string>
+    <string name="floating_control_visible_commands">Visible commands</string>
+    <string name="floating_control_show_mic">Show microphone mute</string>
+    <string name="floating_control_show_duration">Show live duration</string>
+    <string name="floating_control_show_open_app">Show open app</string>
+    <string name="floating_control_reset_position">Reset position</string>
+    <string name="floating_control_position_reset">Floating control position reset</string>
+
+    <!-- Foreground live service notification -->
+    <string name="notification_live_title">VEYRA live</string>
+    <string name="notification_live_text">Live stream is active</string>
+    <string name="notification_connecting_text">Connecting to live stream…</string>
+    <string name="notification_idle_text">Preparing live stream…</string>
+    <string name="notification_mute_microphone">Mute microphone</string>
+    <string name="notification_unmute_microphone">Unmute microphone</string>
+    <string name="notification_stop_live">Stop live</string>
+    <string name="notification_channel_name">Live streaming</string>
+    <string name="notification_channel_description">Keeps your live stream active and provides stream controls.</string>
 </resources>

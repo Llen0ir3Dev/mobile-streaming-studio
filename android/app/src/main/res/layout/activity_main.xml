@@ -387,13 +387,12 @@
                                 android:textSize="11sp" />
                         </LinearLayout>
 
-                        <TextView
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/sourceMicrophoneSwitch"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/source_on"
-                            android:textColor="@color/veyra_accent"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:layout_height="@dimen/veyra_touch_target"
+                            android:checked="true"
+                            android:contentDescription="@string/source_microphone" />
                     </LinearLayout>
 
                     <View
@@ -435,13 +434,12 @@
                             android:textColor="@color/veyra_on_surface"
                             android:textSize="14sp" />
 
-                        <TextView
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/microphoneMuteSwitch"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/source_on"
-                            android:textColor="@color/veyra_accent"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
+                            android:layout_height="@dimen/veyra_touch_target"
+                            android:checked="true"
+                            android:contentDescription="@string/source_microphone" />
                     </LinearLayout>
 
                     <View
